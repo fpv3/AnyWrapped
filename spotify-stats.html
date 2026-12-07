@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>My Spotify Stats</title>
+    <style>
+        :root {
+            --bg: #f6f7f6;
+            --card: #fff;
+            --tx: #14181a;
+            --mu: #5d6a66;
+            --ac: #1db954;
+            --bd: #dfe5e2;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #0e1211;
+                --card: #181e1c;
+                --tx: #eef3f1;
+                --mu: #93a39d;
+                --bd: #2a3330;
+                color-scheme: dark
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #0e1211;
+            --card: #181e1c;
+            --tx: #eef3f1;
+            --mu: #93a39d;
+            --bd: #2a3330;
+            color-scheme: dark
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--tx);
+            font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif
+        }
+
+        main {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 16px
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 8px 0 4px
+        }
+
+        p.sub {
+            color: var(--mu);
+            margin: 0 0 16px;
+            font-size: .9rem
+        }
+
+        .drop {
+            display: block;
+            border: 2px dashed var(--bd);
+            border-radius: 14px;
+            padding: 24px;
+            text-align: center;
+            background: var(--card);
+            cursor: pointer
+        }
+
+        .drop.on {
+            border-color: var(--ac)
+        }
+
+        .drop b {
+            color: var(--ac)
+        }
+
+        #msg {
+            color: var(--mu);
+            font-size: .85rem;
+            margin: 8px 0;
+            min-height: 1.2em
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 14px 0
+        }
+
+        .stat {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: 12px;
+            padding: 12px
+        }
+
+        .stat .v {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--ac)
+        }
+
+        .stat .l {
+            font-size: .8rem;
+            color: var(--mu)
+        }
+
+        .bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0;
+            align-items: center
+        }
+
+        .tabs button,
+        select {
+            font: inherit;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--bd);
+            background: var(--card);
+            color: var(--tx)
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px
+        }
+
+        .tabs button.a {
+            background: var(--ac);
+            color: #04210e;
+            border-color: var(--ac);
+            font-weight: 600
+        }
+
+        label.ck {
+            font-size: .85rem;
+            color: var(--mu);
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin: 4px 0
+        }
+
+        .list {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: 12px;
+            overflow: hidden
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--bd)
+        }
+
+        .row:last-child {
+            border: 0
+        }
+
+        .n {
+            width: 2rem;
+            color: var(--mu);
+            text-align: right;
+            flex: none
+        }
+
+        .t {
+            flex: 1;
+            min-width: 0
+        }
+
+        .t div {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .t .s {
+            font-size: .8rem;
+            color: var(--mu)
+        }
+
+        .m {
+            text-align: right;
+            flex: none;
+            font-size: .85rem
+        }
+
+        .m b {
+            display: block;
+            font-size: 1rem
+        }
+
+        [hidden] {
+            display: none !important
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Actually working Wrapped</h1>
+    <p class="sub">All calculations are done on your device, you own the data!</p>
+
+    <label class="drop" id="drop">
+        <input type="file" id="files" accept=".json,application/json" multiple hidden>
+        <div><b>Choose</b> or drop all StreamingHistory_music_X.json files here.</div>
+        <div class="sub" style="margin:6px 0 0">You can choose multiple files at once</div>
+    </label>
+    <div id="msg"></div>
+
+    <div id="out" hidden>
+        <div class="grid" id="stats"></div>
+        <div class="bar" style="margin-top:0"><select id="yr" aria-label="Year"></select></div>
+        <label class="ck"><input type="checkbox" id="min30" checked> Ignore plays shorter than 30 seconds (like Wrapped)</label>
+        <div class="bar">
+            <div class="tabs"><button data-v="tracks" class="a">Tracks</button><button data-v="artists">Artists</button></div>
+            <select id="n">
+                <option value="5">Top 5</option>
+                <option value="10" selected>Top 10</option>
+                <option value="25">Top 25</option>
+                <option value="50">Top 50</option>
+                <option value="0">All</option>
+            </select>
+            <select id="by">
+                <option value="min">Rank by: minutes</option>
+                <option value="cnt">Rank by: streams</option>
+            </select>
+        </div>
+        <div class="list" id="list"></div>
+    </div>
+</main>
+<script>
+    var raw = [],
+        view = "tracks";
+    var $ = function(i) {
+        return document.getElementById(i)
+    };
+
+    function esc(s) {
+        return String(s).replace(/[&<>"']/g, function(c) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            } [c]
+        })
+    }
+
+    function fmt(x) {
+        return Math.round(x).toLocaleString("en-US")
+    }
+
+    function readFile(f) {
+        return new Promise(function(res, rej) {
+            var r = new FileReader();
+            r.onload = function() {
+                try {
+                    var d = JSON.parse(r.result);
+                    if (!Array.isArray(d)) throw 0;
+                    res(d)
+                } catch (e) {
+                    rej(f.name)
+                }
+            };
+            r.onerror = function() {
+                rej(f.name)
+            };
+            r.readAsText(f)
+        })
+    }
+    async function load(fl) {
+        raw = [];
+        var bad = [],
+            ok = 0;
+        for (var i = 0; i < fl.length; i++) {
+            try {
+                var d = await readFile(fl[i]);
+                d = d.filter(function(e) {
+                    return e && e.trackName !== undefined && typeof e.msPlayed === "number"
+                });
+                raw = raw.concat(d);
+                ok++
+            } catch (e) {
+                bad.push(fl[i].name)
+            }
+        }
+        $("msg").textContent = ok + " file(s) loaded, " + fmt(raw.length) + " plays" + (bad.length ? ". Could not read: " + bad.join(", ") : "");
+        $("out").hidden = raw.length === 0;
+        if (raw.length) {
+            var ys = {};
+            raw.forEach(function(e) {
+                var y = (e.endTime || "").slice(0, 4);
+                if (/^\d{4}$/.test(y)) ys[y] = 1
+            });
+            var yl = Object.keys(ys).sort().reverse();
+            $("yr").innerHTML = yl.map(function(y) {
+                return '<option value="' + y + '">Wrapped ' + y + '</option>'
+            }).join("") + '<option value="all">All years</option>';
+            $("yr").value = yl.length ? yl[0] : "all";
+            render();
+        }
+    }
+
+    function render() {
+        var min30 = $("min30").checked,
+            by = $("by").value,
+            n = +$("n").value;
+        var yr = $("yr").value || "all";
+        var data = raw.filter(function(e) {
+            return (!min30 || e.msPlayed >= 30000) && (yr === "all" || (e.endTime || "").slice(0, 4) === yr)
+        });
+        var T = {},
+            A = {},
+            tot = 0;
+        data.forEach(function(e) {
+            tot += e.msPlayed;
+            var a = e.artistName || "Unknown",
+                k = a + "\u0001" + e.trackName;
+            var t = T[k] || (T[k] = {
+                name: e.trackName,
+                sub: a,
+                ms: 0,
+                c: 0
+            });
+            t.ms += e.msPlayed;
+            t.c++;
+            var r = A[a] || (A[a] = {
+                name: a,
+                sub: "",
+                ms: 0,
+                c: 0
+            });
+            r.ms += e.msPlayed;
+            r.c++;
+        });
+        var tk = Object.values(T),
+            ar = Object.values(A);
+        var m = tot / 60000;
+        var dates = data.map(function(e) {
+            return e.endTime
+        }).filter(Boolean).sort();
+        $("stats").innerHTML =
+            st(fmt(m), "total minutes") + st(fmt(m / 60), "total hours") +
+            st(fmt(data.length), "total streams") + st(fmt(tk.length), "unique tracks") +
+            st(fmt(ar.length), "unique artists") +
+            st(dates.length ? dates[0].slice(0, 10) + " – " + dates[dates.length - 1].slice(0, 10) : "-", "period");
+        var arr = (view === "tracks" ? tk : ar).slice();
+        arr.sort(function(a, b) {
+            return by === "min" ? (b.ms - a.ms || b.c - a.c) : (b.c - a.c || b.ms - a.ms)
+        });
+        if (n) arr = arr.slice(0, n);
+        $("list").innerHTML = arr.map(function(x, i) {
+            var mn = '<b>' + fmt(x.ms / 60000) + ' min</b>',
+                cn = fmt(x.c) + ' streams';
+            return '<div class="row"><div class="n">' + (i + 1) + '</div><div class="t"><div>' + esc(x.name) + '</div>' + (x.sub ? '<div class="s">' + esc(x.sub) + '</div>' : '') + '</div><div class="m">' + (by === "min" ? mn + cn : '<b>' + cn + '</b>' + fmt(x.ms / 60000) + ' min') + '</div></div>';
+        }).join("");
+    }
+
+    function st(v, l) {
+        return '<div class="stat"><div class="v">' + esc(v) + '</div><div class="l">' + l + '</div></div>'
+    }
+    $("files").onchange = function(e) {
+        if (e.target.files.length) load(e.target.files)
+    };
+    ["n", "by", "min30", "yr"].forEach(function(i) {
+        $(i).onchange = render
+    });
+    document.querySelectorAll(".tabs button").forEach(function(b) {
+        b.onclick = function() {
+            view = b.dataset.v;
+            document.querySelectorAll(".tabs button").forEach(function(x) {
+                x.classList.toggle("a", x === b)
+            });
+            render()
+        }
+    });
+    var dz = $("drop");
+    ["dragenter", "dragover"].forEach(function(ev) {
+        dz.addEventListener(ev, function(e) {
+            e.preventDefault();
+            dz.classList.add("on")
+        })
+    });
+    ["dragleave", "drop"].forEach(function(ev) {
+        dz.addEventListener(ev, function(e) {
+            e.preventDefault();
+            dz.classList.remove("on")
+        })
+    });
+    dz.addEventListener("drop", function(e) {
+        if (e.dataTransfer.files.length) load(e.dataTransfer.files)
+    });
+</script>
+</body>
+</html>
