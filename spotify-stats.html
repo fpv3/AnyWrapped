@@ -223,7 +223,7 @@
 
     <label class="drop" id="drop">
         <input type="file" id="files" accept=".json,application/json" multiple hidden>
-        <div><b>Choose</b> or drop all StreamingHistory_music_X.json files here.</div>
+        <div><b>Choose</b> or drop all your Spotify JSON files here (StreamingHistory_music_X or Streaming_History_Audio_X).</div>
         <div class="sub" style="margin:6px 0 0">You can choose multiple files at once</div>
     </label>
     <div id="msg"></div>
@@ -297,8 +297,17 @@
         for (var i = 0; i < fl.length; i++) {
             try {
                 var d = await readFile(fl[i]);
-                d = d.filter(function(e) {
-                    return e && e.trackName !== undefined && typeof e.msPlayed === "number"
+                d = d.map(function(e) {
+                    if (!e) return null;
+                    if (e.master_metadata_track_name !== undefined) return {
+                        endTime: e.ts,
+                        artistName: e.master_metadata_album_artist_name,
+                        trackName: e.master_metadata_track_name,
+                        msPlayed: e.ms_played
+                    };
+                    return e
+                }).filter(function(e) {
+                    return e && e.trackName && typeof e.msPlayed === "number"
                 });
                 raw = raw.concat(d);
                 ok++
